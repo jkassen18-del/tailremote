@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TailRemote">
+<meta name="theme-color" content="#0b0d12">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>TailRemote</title>
+<style>
+:root{--bg:#0b0d12;--panel:#151922;--panel2:#1d2230;--line:#2a3142;--text:#e8ebf2;--dim:#8b93a7;--acc:#4f8cff;--ok:#2ecc71;--bad:#ff5c5c;--warn:#f5b041;
+--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+header{padding:calc(var(--st) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:var(--bg)}
+header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:var(--ok)}.dot.off{background:var(--bad)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 20px}
+nav{display:flex;border-top:1px solid var(--line);background:#0e1118;padding-bottom:var(--sb)}
+nav button{flex:1;background:none;border:0;color:var(--dim);padding:8px 0 7px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--acc)}
+.view{display:none}.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:8px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px 10px;font-size:14px;font-weight:500;min-height:44px;text-align:center;touch-action:manipulation}
+.btn:active{background:#2a3247;transform:scale(.97)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.danger{color:var(--bad)}.btn.sm{min-height:34px;padding:6px 10px;font-size:13px}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input,textarea,select{width:100%;background:#0f1219;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:text}
+textarea{resize:vertical}
+label.sw{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}
+label.sw input{width:auto}
+.dev{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.dev:last-child{border:0}
+.dev .meta{flex:1;min-width:0}.dev .meta b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev .meta small{color:var(--dim)}
+.tag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--panel2);color:var(--dim);margin-left:4px}
+#pad{height:46vh;min-height:260px;border-radius:16px;background:radial-gradient(circle at 50% 40%,#1b2130,#121620);border:1px solid var(--line);touch-action:none;position:relative;display:flex;align-items:center;justify-content:center;color:#3a4358;font-size:13px;text-align:center}
+#pad.drag{border-color:var(--acc)}
+.mbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0 12px}
+#kbd{min-height:46px;height:46px}
+pre{background:#0a0c11;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto;margin:10px 0 0;-webkit-user-select:text;user-select:text}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:20px;padding:6px 11px;font-size:13px}
+.shot{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block;min-height:120px;touch-action:manipulation}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;background:none;border:0;color:var(--dim);padding:8px;border-radius:8px;font-size:14px;font-weight:500}
+.seg button.on{background:var(--acc);color:#fff}
+.dpad{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:6px auto 14px;border-radius:50%;background:var(--panel2);border:1px solid var(--line)}
+.dpad button{position:absolute;background:none;border:0;color:var(--text);font-size:26px;touch-action:manipulation}
+.dpad button:active{color:var(--acc)}
+.dpad .u{top:0;left:30%;width:40%;height:30%}.dpad .d{bottom:0;left:30%;width:40%;height:30%}
+.dpad .l{left:0;top:30%;width:30%;height:40%}.dpad .r{right:0;top:30%;width:30%;height:40%}
+.dpad .ok{left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#262d3e;border:1px solid var(--line);font-size:17px;font-weight:600}
+.file{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file small{color:var(--dim);flex:none}
+.app{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.app span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 76px);transform:translateX(-50%);background:#232a3b;border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}#toast.err{border-color:var(--bad)}
+#login{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;justify-content:center;padding:24px}
+#login[hidden],[hidden]{display:none!important}
+#login h2{margin:0 0 6px}#login p{color:var(--dim);margin:0 0 16px}
+.hint{color:var(--dim);font-size:12px;margin-top:8px}
+details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}
+details summary h3{display:flex;justify-content:space-between}details summary h3::after{content:"＋"}details[open] summary h3::after{content:"－"}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <h2>TailRemote</h2>
+  <p>Enter the access token shown on your PC when the hub starts (also in <code>hub\config.json</code>).</p>
+  <input id="tokIn" placeholder="Access token" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div style="height:10px"></div>
+  <button class="btn acc" id="tokBtn">Connect</button>
+</div>
+
+<header><span class="dot" id="hubDot"></span><h1 id="title">TailRemote</h1><span class="tag" id="tvTag" hidden></span></header>
+
+<main>
+<!-- DEVICES -->
+<section class="view active" id="v-devices">
+  <div class="card"><h3>Your Tailscale devices</h3><div id="devList"><div class="hint">Loading…</div></div>
+    <div style="height:8px"></div><button class="btn sm" id="devRefresh">Refresh</button></div>
+  <div class="card"><h3>Add a TV / Android device by address</h3>
+    <div class="row"><input id="manAddr" placeholder="100.x.y.z or name (port 5555 default)" autocapitalize="off" autocorrect="off" style="flex:1">
+    <button class="btn acc" id="manAdd">Use</button></div>
+    <div class="hint">The TV needs ADB / Network debugging turned on in Developer options.</div></div>
+</section>
+
+<!-- PC -->
+<section class="view" id="v-pc">
+  <div id="pad">One finger: move · tap: click<br>Two fingers: scroll · two-finger tap: right-click</div>
+  <div class="mbtns">
+    <button class="btn" data-btn="left">Left</button>
+    <button class="btn" id="dragBtn">Hold / drag</button>
+    <button class="btn" data-btn="right">Right</button>
+  </div>
+  <div class="card"><h3>Keyboard</h3>
+    <textarea id="kbd" placeholder="Tap here and type — keys go straight to the PC" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
+    <div style="height:8px"></div>
+    <div class="grid g4">
+      <button class="btn sm" data-key="esc">Esc</button><button class="btn sm" data-key="tab">Tab</button>
+      <button class="btn sm" data-key="backspace">⌫</button><button class="btn sm" data-key="enter">Enter</button>
+      <button class="btn sm" data-key="left">←</button><button class="btn sm" data-key="up">↑</button>
+      <button class="btn sm" data-key="down">↓</button><button class="btn sm" data-key="right">→</button>
+      <button class="btn sm" data-key="win">Win</button><button class="btn sm" data-combo="alt,tab">Alt+Tab</button>
+      <button class="btn sm" data-combo="win,d">Desktop</button><button class="btn sm" data-key="delete">Del</button>
+      <button class="btn sm" data-combo="ctrl,c">Copy</button><button class="btn sm" data-combo="ctrl,v">Paste</button>
+      <button class="btn sm" data-combo="ctrl,z">Undo</button><button class="btn sm" data-combo="alt,f4">Alt+F4</button>
+      <button class="btn sm" data-key="f">F</button><button class="btn sm" data-key="space">Space</button>
+      <button class="btn sm" data-key="f5">F5</button><button class="btn sm" data-key="f11">F11</button>
+    </div>
+  </div>
+  <div class="card"><h3>Media</h3>
+    <div class="grid g3">
+      <button class="btn" data-power="media_prev">⏮</button><button class="btn" data-power="media_play">⏯</button><button class="btn" data-power="media_next">⏭</button>
+      <button class="btn" data-power="vol_down">🔉</button><button class="btn" data-power="vol_mute">🔇</button><button class="btn" data-power="vol_up">🔊</button>
+    </div></div>
+  <div class="card"><h3>Power</h3>
+    <div class="grid g3">
+      <button class="btn" data-power="lock">Lock</button><button class="btn" data-power="monitor_off">Screen off</button><button class="btn" data-power="sleep" data-confirm="Put the PC to sleep? You won't reach the hub until it wakes.">Sleep</button>
+      <button class="btn danger" data-power="restart" data-confirm="Restart the PC in 15 seconds?">Restart</button><button class="btn danger" data-power="shutdown" data-confirm="Shut down the PC in 15 seconds? You'll lose access until it's switched back on.">Shut down</button><button class="btn" data-power="cancel_shutdown">Cancel</button>
+    </div></div>
+</section>
+
+<!-- SCREEN -->
+<section class="view" id="v-screen">
+  <div class="row" style="margin-bottom:10px;align-items:center">
+    <select id="scRate" style="width:auto;flex:1"><option value="0">Paused</option><option value="2000">Every 2 s</option><option value="1000" selected>Every 1 s</option><option value="500">Every 0.5 s</option></select>
+    <select id="scQ" style="width:auto;flex:1"><option value="960,45">Low</option><option value="1280,60" selected>Medium</option><option value="1920,75">High</option></select>
+    <button class="btn sm" id="scOnce">↻</button>
+  </div>
+  <img id="scImg" class="shot" alt="">
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+    <label class="sw"><input type="checkbox" id="scTap" checked> Tap screen to click (hold = right-click)</label>
+  </div>
+</section>
+
+<!-- TV -->
+<section class="view" id="v-tv">
+  <div class="card" id="tvNone"><h3>No TV selected</h3><div class="hint">Go to Devices and tap “Use as TV” on your Fire Stick / Mi TV Stick / TV box.</div></div>
+  <div id="tvUi" hidden>
+    <div class="grid g4" style="margin-bottom:6px">
+      <button class="btn" data-tv="power">⏻</button><button class="btn" data-tv="settings">⚙︎</button>
+      <button class="btn" data-tv="search">🔍</button><button class="btn" data-tv="menu">☰</button>
+    </div>
+    <div class="dpad">
+      <button class="u" data-tv="up">▲</button><button class="l" data-tv="left">◀</button>
+      <button class="ok" data-tv="ok">OK</button>
+      <button class="r" data-tv="right">▶</button><button class="d" data-tv="down">▼</button>
+    </div>
+    <div class="grid g3" style="margin-bottom:8px">
+      <button class="btn" data-tv="back">↩ Back</button><button class="btn" data-tv="home">⌂ Home</button><button class="btn" data-tv="play_pause">⏯</button>
+      <button class="btn" data-tv="rewind">⏪</button><button class="btn" data-tv="mute">🔇</button><button class="btn" data-tv="ffwd">⏩</button>
+      <button class="btn" data-tv="vol_down">Vol −</button><button class="btn" data-tv="wakeup">Wake</button><button class="btn" data-tv="vol_up">Vol +</button>
+    </div>
+    <div class="card"><h3>Type on TV</h3>
+      <div class="row"><input id="tvText" placeholder="Search text…" autocapitalize="off" autocorrect="off" style="flex:1"><button class="btn acc" id="tvSend">Send</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-tv="del">⌫</button><button class="btn sm" data-tv="enter">Enter</button></div>
+    </div>
+    <details class="card"><summary><h3>Apps</h3></summary>
+      <button class="btn sm" id="appsLoad">Load installed apps</button><div id="appsList"></div></details>
+    <details class="card"><summary><h3>Install / update APK</h3></summary>
+      <input type="file" id="apkFile" accept=".apk,application/vnd.android.package-archive">
+      <div style="height:8px"></div><button class="btn acc" id="apkUp" style="width:100%">Upload &amp; install</button>
+      <div style="height:12px"></div>
+      <div class="row"><input id="apkUrl" placeholder="…or APK download link (e.g. GitHub release)" autocapitalize="off" autocorrect="off" style="flex:1"><button class="btn" id="apkUrlBtn">Install</button></div>
+      <pre id="apkOut" hidden></pre></details>
+    <details class="card"><summary><h3>TV screen</h3></summary>
+      <button class="btn sm" id="tvShot">Take screenshot</button><div style="height:8px"></div><img id="tvImg" class="shot" alt="" hidden></details>
+    <details class="card"><summary><h3>ADB shell</h3></summary>
+      <div class="row"><input id="tvCmd" placeholder="e.g. dumpsys battery" autocapitalize="off" autocorrect="off" style="flex:1"><button class="btn" id="tvCmdBtn">Run</button></div>
+      <pre id="tvCmdOut" hidden></pre></details>
+  </div>
+</section>
+
+<!-- TOOLS -->
+<section class="view" id="v-tools">
+  <div class="seg"><button class="on" data-seg="run">Run command</button><button data-seg="files">Files</button></div>
+  <div id="seg-run">
+    <div class="chips" id="shortcuts"></div>
+    <textarea id="cmd" rows="3" placeholder="PowerShell command…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><select id="shell" style="width:auto;flex:1"><option value="powershell">PowerShell</option><option value="cmd">cmd</option></select><button class="btn acc" id="runBtn" style="flex:1">Run</button></div>
+    <pre id="runOut" hidden></pre>
+  </div>
+  <div id="seg-files" hidden>
+    <div class="row" style="align-items:center;margin-bottom:6px"><button class="btn sm" id="fUp">⬆︎ Up</button><div id="fPath" style="flex:1;color:var(--dim);font-size:12px;word-break:break-all"></div></div>
+    <div class="row" style="margin-bottom:8px"><input type="file" id="fFile" multiple style="flex:1"><button class="btn sm acc" id="fSend">Upload here</button></div>
+    <div id="fList"></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-view="devices" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Devices</button>
+  <button data-view="pc"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="7"/><path d="M12 3v7"/></svg>Trackpad</button>
+  <button data-view="screen"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Screen</button>
+  <button data-view="tv"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M10 15h4M10 18h4"/></svg>TV</button>
+  <button data-view="tools"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>Tools</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const LS = { get: (k, d) => { try { const v = localStorage.getItem('tr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set: (k, v) => { try { localStorage.setItem('tr.' + k, JSON.stringify(v)); } catch {} } };
+let TOKEN = LS.get('token', '');
+const qp = new URLSearchParams(location.search);
+if (qp.get('token')) { TOKEN = qp.get('token'); LS.set('token', TOKEN); history.replaceState(null, '', location.pathname); }
+
+let toastT;
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 4000 : 1800); }
+
+async function api(path, opts = {}) {
+  const headers = { 'x-token': TOKEN };
+  let body = opts.body;
+  if (opts.json) { headers['content-type'] = 'application/json'; body = JSON.stringify(opts.json); }
+  const r = await fetch(path, { method: opts.method || (body ? 'POST' : 'GET'), headers, body });
+  if (r.status === 401) { showLogin(); throw new Error('Token rejected'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.detail || r.statusText);
+  return j;
+}
+const go = (p, opts) => api(p, opts).catch(e => { toast(e.message, true); throw e; });
+const withTok = u => u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(TOKEN);
+
+/* ---------- login ---------- */
+function showLogin() { $('#login').hidden = false; $('#tokIn').value = TOKEN; }
+$('#tokBtn').onclick = async () => { TOKEN = $('#tokIn').value.trim(); LS.set('token', TOKEN); try { await init(); $('#login').hidden = true; } catch (e) { toast(e.message, true); } };
+
+/* ---------- nav ---------- */
+let current = 'devices';
+function show(v) {
+  current = v;
+  $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  $$('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v));
+  if (v === 'screen') startShots(); else stopShots();
+  if (v === 'pc' || v === 'screen') wsConnect();
+  if (v === 'tools' && !$('#fList').childElementCount) listFiles(LS.get('fpath', ''));
+}
+$$('nav button').forEach(b => b.onclick = () => show(b.dataset.view));
+
+/* ---------- devices ---------- */
+let HUB = null;
+async function init() {
+  HUB = await api('/api/ping');
+  $('#hubDot').className = 'dot on';
+  $('#title').textContent = HUB.host;
+  renderShortcuts();
+  loadDevices();
+  updateTv();
+}
+async function loadDevices() {
+  const box = $('#devList');
+  try {
+    const { devices, error } = await api('/api/tailnet');
+    if (error) { box.innerHTML = `<div class="hint">${esc(error)}</div>`; return; }
+    box.innerHTML = '';
+    devices.forEach(d => {
+      const el = document.createElement('div'); el.className = 'dev';
+      const os = (d.os || '').toLowerCase();
+      let action = '';
+      if (d.self) action = '<button class="btn sm acc" data-a="pc">Control PC</button>';
+      else if (os === 'android' || os === 'linux') action = '<button class="btn sm" data-a="tv">Use as TV</button>';
+      el.innerHTML = `<span class="dot ${d.online ? 'on' : 'off'}"></span>
+        <div class="meta"><b>${esc(d.name)}${d.self ? '<span class="tag">hub</span>' : ''}${tv.addr && tv.addr.startsWith(d.ip + ':') ? '<span class="tag">TV</span>' : ''}</b>
+        <small>${esc(d.os || '?')} · ${esc(d.ip)}</small></div>${action}`;
+      const b = el.querySelector('button');
+      if (b) b.onclick = () => b.dataset.a === 'pc' ? show('pc') : selectTv(d.ip, d.name);
+      box.appendChild(el);
+    });
+  } catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; }
+}
+$('#devRefresh').onclick = loadDevices;
+$('#manAdd').onclick = () => { const a = $('#manAddr').value.trim(); if (a) selectTv(a, a); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- live input websocket ---------- */
+let ws, wsWant = false;
+function wsConnect() {
+  wsWant = true;
+  if (ws && ws.readyState <= 1) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/input?token=${encodeURIComponent(TOKEN)}`);
+  ws.onopen = () => $('#hubDot').className = 'dot on';
+  ws.onclose = () => { $('#hubDot').className = 'dot off'; if (wsWant) setTimeout(wsConnect, 1200); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'err') toast(m.msg, true); };
+}
+function send(m) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(m));
+  else { wsConnect(); if (['key', 'combo', 'text', 'btn'].includes(m.t)) go('/api/pc/input', { json: m }); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (current === 'pc' || current === 'screen')) wsConnect(); });
+
+/* ---------- trackpad ---------- */
+const pad = $('#pad');
+let pts = {}, maxT = 0, t0 = 0, moved = 0, acc = { x: 0, y: 0, s: 0, sx: 0 }, raf = 0, dragging = false;
+const SENS = 1.6;
+function flush() {
+  raf = 0;
+  const dx = Math.trunc(acc.x), dy = Math.trunc(acc.y);
+  if (dx || dy) { send({ t: 'move', dx, dy }); acc.x -= dx; acc.y -= dy; }
+  const s = Math.trunc(acc.s), sx = Math.trunc(acc.sx);
+  if (s || sx) { send({ t: 'scroll', dy: s, dx: sx }); acc.s -= s; acc.sx -= sx; }
+}
+const queue = () => { if (!raf) raf = requestAnimationFrame(flush); };
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (!Object.keys(pts).length) { t0 = performance.now(); moved = 0; maxT = 0; }
+  for (const t of e.changedTouches) pts[t.identifier] = { x: t.clientX, y: t.clientY };
+  maxT = Math.max(maxT, e.touches.length);
+}, { passive: false });
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  let sdx = 0, sdy = 0, n = 0;
+  for (const t of e.changedTouches) {
+    const p = pts[t.identifier]; if (!p) continue;
+    sdx += t.clientX - p.x; sdy += t.clientY - p.y; n++;
+    p.x = t.clientX; p.y = t.clientY;
+  }
+  if (!n) return;
+  const dx = sdx / n, dy = sdy / n;
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (e.touches.length >= 2) { acc.s += -dy * 4; acc.sx += dx * 4; }
+  else { const v = Math.hypot(dx, dy), m = SENS * (1 + Math.min(v, 30) * 0.08); acc.x += dx * m; acc.y += dy * m; }
+  queue();
+}, { passive: false });
+const end = e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) delete pts[t.identifier];
+  if (e.touches.length) return;
+  pts = {};
+  if (performance.now() - t0 < 260 && moved < 10) send({ t: 'btn', b: maxT >= 3 ? 'middle' : maxT === 2 ? 'right' : 'left' });
+};
+pad.addEventListener('touchend', end, { passive: false });
+pad.addEventListener('touchcancel', end, { passive: false });
+// desktop mouse testing
+let md = null;
+pad.addEventListener('mousedown', e => { md = { x: e.clientX, y: e.clientY, t: performance.now(), m: 0 }; });
+pad.addEventListener('mousemove', e => { if (!md) return; const dx = e.clientX - md.x, dy = e.clientY - md.y; md.x = e.clientX; md.y = e.clientY; md.m += Math.abs(dx) + Math.abs(dy); acc.x += dx * SENS; acc.y += dy * SENS; queue(); });
+pad.addEventListener('mouseup', () => { if (md && md.m < 5) send({ t: 'btn', b: 'left' }); md = null; });
+
+$$('[data-btn]').forEach(b => b.onclick = () => send({ t: 'btn', b: b.dataset.btn }));
+$('#dragBtn').onclick = () => {
+  dragging = !dragging;
+  send({ t: 'btn', b: 'left', a: dragging ? 'down' : 'up' });
+  $('#dragBtn').classList.toggle('on', dragging); pad.classList.toggle('drag', dragging);
+};
+
+/* ---------- keyboard ---------- */
+const kbd = $('#kbd'), SENT = '​';
+kbd.value = SENT;
+kbd.addEventListener('focus', () => { wsConnect(); kbd.value = SENT; });
+kbd.addEventListener('input', e => {
+  const it = e.inputType || '';
+  if (it === 'deleteContentBackward') send({ t: 'key', k: 'backspace' });
+  else if (it === 'insertLineBreak' || it === 'insertParagraph') send({ t: 'key', k: 'enter' });
+  else {
+    const txt = (e.data != null ? e.data : kbd.value.replaceAll(SENT, ''));
+    if (txt) send({ t: 'text', s: txt });
+  }
+  kbd.value = SENT;
+  kbd.setSelectionRange(1, 1);
+});
+kbd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send({ t: 'key', k: 'enter' }); } });
+$$('[data-key]').forEach(b => b.onclick = () => send({ t: 'key', k: b.dataset.key }));
+$$('[data-combo]').forEach(b => b.onclick = () => send({ t: 'combo', keys: b.dataset.combo.split(',') }));
+$$('[data-power]').forEach(b => b.onclick = async () => {
+  if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+  const r = await go('/api/pc/power', { json: { action: b.dataset.power } });
+  if (!b.dataset.power.startsWith('vol') && !b.dataset.power.startsWith('media')) toast(r.msg);
+});
+
+/* ---------- screen view ---------- */
+let shotTimer = 0, shotBusy = false;
+function shotUrl() { const [w, q] = $('#scQ').value.split(','); return withTok(`/api/pc/screen?w=${w}&q=${q}&_=${Date.now()}`); }
+function grab() {
+  if (shotBusy) return; shotBusy = true;
+  const img = new Image();
+  img.onload = () => { $('#scImg').src = img.src; shotBusy = false; };
+  img.onerror = () => { shotBusy = false; };
+  img.src = shotUrl();
+}
+function startShots() { stopShots(); grab(); const r = +$('#scRate').value; if (r) shotTimer = setInterval(grab, r); }
+function stopShots() { clearInterval(shotTimer); shotTimer = 0; }
+$('#scRate').onchange = startShots; $('#scQ').onchange = startShots; $('#scOnce').onclick = grab;
+let pressT = 0, pressTimer = 0, pressPos = null;
+const scImg = $('#scImg');
+function fracPos(e) { const r = scImg.getBoundingClientRect(); const p = e.changedTouches ? e.changedTouches[0] : e; return { x: (p.clientX - r.left) / r.width, y: (p.clientY - r.top) / r.height }; }
+scImg.addEventListener('touchstart', e => {
+  if (!$('#scTap').checked) return;
+  pressPos = fracPos(e); pressT = performance.now();
+  pressTimer = setTimeout(() => { send({ t: 'abs', x: pressPos.x, y: pressPos.y, click: 'click', b: 'right' }); pressPos = null; setTimeout(grab, 300); }, 550);
+}, { passive: true });
+scImg.addEventListener('touchmove', () => { clearTimeout(pressTimer); pressPos = null; }, { passive: true });
+scImg.addEventListener('touchend', e => {
+  clearTimeout(pressTimer);
+  if (!pressPos || !$('#scTap').checked) return;
+  e.preventDefault();
+  send({ t: 'abs', x: pressPos.x, y: pressPos.y, click: 'click', b: 'left' });
+  pressPos = null; setTimeout(grab, 300);
+});
+scImg.addEventListener('click', e => { if ('ontouchstart' in window || !$('#scTap').checked) return; const p = fracPos(e); send({ t: 'abs', x: p.x, y: p.y, click: 'click' }); setTimeout(grab, 300); });
+
+/* ---------- TV ---------- */
+let tv = LS.get('tv', { addr: '', name: '' });
+function updateTv() {
+  const has = !!tv.addr;
+  $('#tvNone').hidden = has; $('#tvUi').hidden = !has;
+  $('#tvTag').hidden = !has; $('#tvTag').textContent = has ? '📺 ' + tv.name : '';
+}
+async function selectTv(addr, name) {
+  addr = addr.includes(':') ? addr : addr + ':5555';
+  toast('Connecting to ' + name + '…');
+  try {
+    const r = await api('/api/adb/connect', { json: { addr } });
+    tv = { addr, name: r.model ? `${name} (${r.model})` : name };
+    LS.set('tv', tv); updateTv(); loadDevices();
+    toast('Connected to ' + tv.name); show('tv');
+  } catch (e) { toast(e.message, true); }
+}
+let tvBusy = Promise.resolve();
+$$('[data-tv]').forEach(b => b.onclick = () => {
+  // queue presses so fast taps arrive in order
+  tvBusy = tvBusy.then(() => api('/api/adb/key', { json: { addr: tv.addr, key: b.dataset.tv } })).catch(e => toast(e.message, true));
+});
+$('#tvSend').onclick = async () => { const t = $('#tvText').value; if (!t) return; await go('/api/adb/text', { json: { addr: tv.addr, text: t } }); $('#tvText').value = ''; toast('Sent'); };
+$('#appsLoad').onclick = async () => {
+  const box = $('#appsList'); box.innerHTML = '<div class="hint">Loading…</div>';
+  const { apps } = await go(withTok('/api/adb/apps?addr=' + encodeURIComponent(tv.addr)));
+  box.innerHTML = '';
+  apps.forEach(pkg => {
+    const el = document.createElement('div'); el.className = 'app';
+    el.innerHTML = `<span>${esc(pkg)}</span><button class="btn sm acc" data-x="launch">Open</button><button class="btn sm" data-x="stop">Stop</button><button class="btn sm danger" data-x="uninstall">✕</button>`;
+    el.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      if (b.dataset.x === 'uninstall' && !confirm('Uninstall ' + pkg + ' from the TV?')) return;
+      const r = await go('/api/adb/app', { json: { addr: tv.addr, pkg, action: b.dataset.x } });
+      toast(b.dataset.x === 'uninstall' ? (r.ok ? 'Uninstalled' : r.out) : 'Done');
+      if (b.dataset.x === 'uninstall' && r.ok) el.remove();
+    });
+    box.appendChild(el);
+  });
+};
+function apkResult(r) { const o = $('#apkOut'); o.hidden = false; o.textContent = (r.ok ? '✅ Installed\n\n' : '❌ Install failed\n\n') + r.out; toast(r.ok ? 'Installed' : 'Install failed', !r.ok); }
+$('#apkUp').onclick = async () => {
+  const f = $('#apkFile').files[0]; if (!f) return toast('Pick an APK first', true);
+  const fd = new FormData(); fd.append('addr', tv.addr); fd.append('file', f);
+  toast('Uploading & installing… (keep the app open)');
+  apkResult(await go('/api/adb/install', { body: fd }));
+};
+$('#apkUrlBtn').onclick = async () => {
+  const url = $('#apkUrl').value.trim(); if (!url) return;
+  toast('PC is downloading & installing…');
+  apkResult(await go('/api/adb/install_url', { json: { addr: tv.addr, url } }));
+};
+$('#tvShot').onclick = () => { const i = $('#tvImg'); i.hidden = false; i.src = withTok('/api/adb/screen?addr=' + encodeURIComponent(tv.addr) + '&_=' + Date.now()); i.onerror = () => toast('Screenshot failed (some apps block it)', true); };
+$('#tvCmdBtn').onclick = async () => { const r = await go('/api/adb/shell', { json: { addr: tv.addr, cmd: $('#tvCmd').value } }); const o = $('#tvCmdOut'); o.hidden = false; o.textContent = r.out || '(no output)'; };
+
+/* ---------- tools: run ---------- */
+$$('[data-seg]').forEach(b => b.onclick = () => {
+  $$('[data-seg]').forEach(x => x.classList.toggle('on', x === b));
+  $('#seg-run').hidden = b.dataset.seg !== 'run'; $('#seg-files').hidden = b.dataset.seg !== 'files';
+});
+function renderShortcuts() {
+  const box = $('#shortcuts'); box.innerHTML = '';
+  const hist = LS.get('hist', []);
+  [...(HUB?.shortcuts || []), ...hist.map(c => ({ name: '↺ ' + (c.length > 24 ? c.slice(0, 24) + '…' : c), cmd: c }))].forEach(s => {
+    const c = document.createElement('button'); c.className = 'chip'; c.textContent = s.name;
+    c.onclick = () => { $('#cmd').value = s.cmd; }; box.appendChild(c);
+  });
+}
+$('#runBtn').onclick = async () => {
+  const cmd = $('#cmd').value.trim(); if (!cmd) return;
+  const o = $('#runOut'); o.hidden = false; o.textContent = 'Running…';
+  try {
+    const r = await go('/api/pc/run', { json: { cmd, shell: $('#shell').value } });
+    o.textContent = `[exit ${r.code} · ${r.secs}s]\n` + (r.out || '(no output)');
+    const h = LS.get('hist', []).filter(x => x !== cmd); h.unshift(cmd); LS.set('hist', h.slice(0, 6)); renderShortcuts();
+  } catch (e) { o.textContent = e.message; }
+};
+
+/* ---------- tools: files ---------- */
+let fCur = '', fParent = null;
+function fmtSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB'; }
+async function listFiles(path) {
+  let r;
+  try { r = await api('/api/pc/files?path=' + encodeURIComponent(path)); }
+  catch (e) { if (path) return listFiles(''); toast(e.message, true); return; }
+  fCur = r.path; fParent = r.parent; LS.set('fpath', fCur);
+  $('#fPath').textContent = fCur || 'This PC';
+  const box = $('#fList'); box.innerHTML = '';
+  r.items.forEach(it => {
+    const el = document.createElement('div'); el.className = 'file';
+    el.innerHTML = `<b>${it.dir ? '📁' : '📄'}</b><span>${esc(it.name)}</span><small>${it.dir ? '' : fmtSize(it.size)}</small>`;
+    el.onclick = () => it.dir ? listFiles(it.path) : (location.href = withTok('/api/pc/download?path=' + encodeURIComponent(it.path)));
+    box.appendChild(el);
+  });
+  if (!r.items.length) box.innerHTML = '<div class="hint">Empty folder</div>';
+}
+$('#fUp').onclick = () => listFiles(fParent ?? '');
+$('#fSend').onclick = async () => {
+  const files = $('#fFile').files; if (!files.length) return toast('Pick a file first', true);
+  if (!fCur) return toast('Open a folder first', true);
+  for (const f of files) { const fd = new FormData(); fd.append('dest', fCur); fd.append('file', f); toast('Uploading ' + f.name + '…'); await go('/api/pc/upload', { body: fd }); }
+  toast('Uploaded'); $('#fFile').value = ''; listFiles(fCur);
+};
+
+/* ---------- start ---------- */
+if (!TOKEN) showLogin(); else init().catch(e => { $('#hubDot').className = 'dot off'; if (!$('#login').hidden) return; toast('Hub unreachable: ' + e.message, true); });
+})();
+</script>
+</body>
+</html>

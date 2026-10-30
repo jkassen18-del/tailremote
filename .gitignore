@@ -3,3 +3,7 @@ build/
 local.properties
 .idea/
 *.iml
+pc-hub/hub/config.json
+pc-hub/hub/.venv/
+pc-hub/hub/platform-tools/
+__pycache__/

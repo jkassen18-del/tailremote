@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -89,6 +90,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Install("Install", Icons.Filled.Download),
     Shell("Shell", Icons.Filled.Terminal),
     Screen("Screen", Icons.Filled.CameraAlt),
+    Pc("PC", Icons.Filled.Computer),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -181,6 +183,7 @@ private fun App() {
                 Tab.Install -> InstallScreen(state)
                 Tab.Shell -> ShellScreen(state)
                 Tab.Screen -> ScreenScreen(state)
+                Tab.Pc -> PcScreen()
             }
         }
     }
