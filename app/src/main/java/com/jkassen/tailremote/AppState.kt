@@ -25,16 +25,47 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
 
     val device: Device? get() = devices.getOrNull(selected)
 
-    // Remote keys go through one queue so they reach the TV in the order you pressed them.
-    private val queue = Channel<String>(Channel.UNLIMITED)
+    // Input is bounded so a stalled TV cannot build an unbounded backlog.
+    // Navigation key bursts are coalesced into one ADB shell round-trip.
+    private sealed interface RemoteCommand {
+        data class Key(val code: Int) : RemoteCommand
+        data class Shell(val command: String) : RemoteCommand
+    }
+
+    private val keyQueue = Channel<Int>(
+        capacity = 64,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    private val shellQueue = Channel<String>(capacity = 16)
 
     init {
         scope.launch {
-            for (cmd in queue) {
+            while (true) {
+                val immediateKey = keyQueue.tryReceive().getOrNull()
+                val next = immediateKey?.let(RemoteCommand::Key) ?: kotlinx.coroutines.selects.select {
+                    keyQueue.onReceive { RemoteCommand.Key(it) }
+                    shellQueue.onReceive { RemoteCommand.Shell(it) }
+                }
+
+                val command = when (next) {
+                    is RemoteCommand.Key -> {
+                        val codes = mutableListOf(next.code)
+                        while (codes.size < 8) {
+                            val queued = keyQueue.tryReceive().getOrNull() ?: break
+                            codes += queued
+                        }
+                        keyEventCommand(codes)
+                    }
+                    is RemoteCommand.Shell -> next.command
+                }
+
                 val d = device ?: continue
                 try {
-                    Adb.shell(ctx, d, cmd)
-                    if (!connected) { connected = true; status = "Connected" }
+                    Adb.shell(ctx, d, command)
+                    if (!connected) {
+                        connected = true
+                        status = "Connected"
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -46,8 +77,13 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
         }
     }
 
-    fun key(code: Int) { queue.trySend("input keyevent $code") }
-    fun queueShell(cmd: String) { queue.trySend(cmd) }
+    fun key(code: Int) {
+        keyQueue.trySend(code)
+    }
+
+    fun queueShell(cmd: String) {
+        if (shellQueue.trySend(cmd).isFailure) toast("Remote is busy. Try again.")
+    }
 
     fun toast(msg: String) {
         scope.launch {
@@ -124,4 +160,10 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
             }
         }.getOrDefault(emptyList())
     }
+}
+
+
+internal fun keyEventCommand(codes: List<Int>): String {
+    require(codes.isNotEmpty()) { "At least one key code is required" }
+    return "input keyevent \${codes.joinToString(" ")}"
 }
