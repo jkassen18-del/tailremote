@@ -80,10 +80,10 @@ fun RemoteView(
             Modifier.matchParentSize()
                 .clip(RoundedCornerShape(unit * 28f))
                 .background(ShellColor)
-                .border(1.dp, EdgeColor, RoundedCornerShape(unit * 28)),
+                .border(1.dp, EdgeColor, RoundedCornerShape(unit * 28f)),
         )
         Box(
-            Modifier.offset(unit * RemoteLayout.RING_X, unit * RemoteLayout.RING_Y)
+            Modifier.offset(unit * RemoteLayout.RING_X.toFloat(), unit * RemoteLayout.RING_Y.toFloat())
                 .size(ringSize)
                 .clip(CircleShape)
                 .background(InsetColor)
