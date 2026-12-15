@@ -22,9 +22,10 @@ MAX_UNCOMPRESSED = 1_500 * 1024 * 1024
 MAX_ENTRY = 600 * 1024 * 1024
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise urllib.error.HTTPError(req.full_url, code, "Redirects are not accepted; provide a direct download URL", headers, fp)
+        validate_public_https_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def sha256(path: Path) -> str:
@@ -54,7 +55,7 @@ def validate_public_https_url(value: str) -> None:
 
 def download(url: str, destination: Path) -> None:
     validate_public_https_url(url)
-    opener = urllib.request.build_opener(NoRedirect())
+    opener = urllib.request.build_opener(SafeRedirect())
     request = urllib.request.Request(url, headers={"User-Agent": "TailRemote-APK-Analysis/1.0"})
     with opener.open(request, timeout=30) as response:
         length = response.headers.get("Content-Length")
@@ -113,7 +114,7 @@ def safe_apk_entries(archive: zipfile.ZipFile):
 def main() -> int:
     parser = argparse.ArgumentParser()
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--url", help="Direct HTTPS URL to an APK/XAPK/APKS file")
+    source.add_argument("--url", help="HTTPS URL to an APK/XAPK/APKS file")
     source.add_argument("--local-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
