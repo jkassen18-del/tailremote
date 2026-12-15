@@ -12,9 +12,9 @@ RELEVANT_FILE = re.compile(
     r"whisperlink|devicepicker|registrar|explorer|transport",
     re.I,
 )
-CLASS_DECL = re.compile(r"\\b(class|interface|enum)\\s+([A-Za-z_$][\\w$]*)")
-METHOD_DECL = re.compile(r"^\\s*(?:(?:public|protected|private|static|final|synchronized|abstract|override|open|internal|native|default)\\s+)*[\\w.$<>?,\\[\\] ]+\\s+([A-Za-z_$][\\w$]*)\\s*\\([^;]*\\)\\s*(?:throws\\s+[\\w., ]+)?\\s*\\{")
-SYMBOL = re.compile(r"\\b[A-Z][A-Z0-9_]{3,}\\b")
+CLASS_DECL = re.compile(r"\b(class|interface|enum)\s+([A-Za-z_$][\w$]*)")
+METHOD_DECL = re.compile(r"^\s*(?:(?:public|protected|private|static|final|synchronized|abstract|override|open|internal|native|default)\s+)*[\w.$<>?,\[\] ]+\s+([A-Za-z_$][\w$]*)\s*\([^;]*\)\s*(?:throws\s+[\w., ]+)?\s*\{")
+SYMBOL = re.compile(r"\b[A-Z][A-Z0-9_]{3,}\b")
 TERMS = re.compile(r"pair|pin|code|auth|cert|tls|ssl|socket|websocket|remote|service|discovery|mdns|ssdp|port|protobuf|request|ack|transport|whisper", re.I)
 CONTROL = {"if", "for", "while", "switch", "catch", "synchronized", "return", "throw", "new"}
 
@@ -33,10 +33,10 @@ def summarize(source_dir: Path) -> dict:
                 break
             match = METHOD_DECL.match(line)
             if match and match.group(1) not in CONTROL:
-                signature = re.sub(r"\\s+", " ", line.strip())
+                signature = re.sub(r"\s+", " ", line.strip())
                 if len(signature) <= 240:
                     methods.append(signature)
-        without_literals = re.sub(r'"(?:\\\\.|[^"\\\\])*"', '""', text)
+        without_literals = re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
         symbols.update(SYMBOL.findall(without_literals))
         records.append({
             "file": path.relative_to(source_dir).as_posix(),
