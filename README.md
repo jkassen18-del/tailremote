@@ -39,6 +39,10 @@ gradle :app:lintDebug
 
 GitHub Actions runs build, unit tests and Android lint for pull requests and pushes to `main`. Release publication remains in [build.yml](.github/workflows/build.yml).
 
+## APK analysis
+
+Use the manual [APK Intelligence workflow](.github/workflows/apk-analysis.yml) to statically inspect APK, XAPK and APKS packages. See [the usage and safety guide](docs/apk-analysis.md). Never execute untrusted packages or commit third-party APKs/decompiled output.
+
 ## Repository workflow
 
 Read [AGENTS.md](AGENTS.md), [PROJECT.md](PROJECT.md), [SKILLS.md](SKILLS.md) and [CLAUDE.md](CLAUDE.md) before contributing. Work on a feature branch, use pull requests, and obtain independent review.
