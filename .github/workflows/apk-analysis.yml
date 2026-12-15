@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apk-analysis-${{ github.ref }}
+  group: apk-analysis-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,7 +38,7 @@ jobs:
 
       - name: Prepare APK inputs safely
         env:
-          DOWNLOAD_URL: ${{ inputs.download_url || 'https://d.apkpure.com/b/XAPK/com.casttv.castforchromecast.screencast?version=latest' }}
+          DOWNLOAD_URL: \${{ inputs.download_url || 'https://d.apkpure.com/b/XAPK/com.casttv.castforchromecast.screencast?version=latest' }}
         run: |
           python3 tools/apk-analysis/prepare_input.py \
             --url "$DOWNLOAD_URL" \
@@ -84,7 +84,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build and validate sanitised class and method index
+      - name: Build and validate sanitised app call-site index
         if: success()
         run: |
           python3 tools/apk-analysis/summarize_decompile.py \
@@ -96,7 +96,15 @@ jobs:
           report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
           if report["java_files_scanned"] < 1 or report["relevant_files_indexed"] < 1:
               raise SystemExit("No relevant Java symbols were indexed; refusing to publish an empty analysis.")
-          print(f"Indexed {report['java_files_scanned']} Java files and {report['relevant_files_indexed']} relevant source files.")
+          for key in ("application_class_files", "protocol_entrypoint_evidence", "cross_reference_call_sites"):
+              if key not in report or not isinstance(report[key], list):
+                  raise SystemExit(f"Missing sanitised call-site index section: {key}")
+          print(
+              f"Indexed {report['java_files_scanned']} Java files, "
+              f"{report['relevant_files_indexed']} relevant files, "
+              f"{len(report['application_class_files'])} app/other class files and "
+              f"{len(report['cross_reference_call_sites'])} call-site references."
+          )
           PY
 
       - name: Remove downloaded tools, raw APKs and decompiled source
@@ -108,9 +116,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: apk-analysis-${{ github.run_id }}
+          name: apk-analysis-\${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/apk-analysis/metadata.json
-            ${{ runner.temp }}/apk-analysis/analysis-summary.json
+            \${{ runner.temp }}/apk-analysis/metadata.json
+            \${{ runner.temp }}/apk-analysis/analysis-summary.json
           if-no-files-found: warn
           retention-days: 3
