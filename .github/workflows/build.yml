@@ -34,7 +34,7 @@ jobs:
           gh release create "v1.0.${{ github.run_number }}" TailRemote.apk \
             --title "TailRemote 1.0.${{ github.run_number }}" \
             --notes "Built from ${{ github.sha }}" --latest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         continue-on-error: true   # artifact storage can be full; the release above is the real download
         with:
           name: TailRemote
