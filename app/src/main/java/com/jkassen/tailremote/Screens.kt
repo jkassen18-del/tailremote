@@ -7,6 +7,10 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +74,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -109,82 +114,220 @@ object Keys {
 @Composable
 fun RemoteScreen(state: AppState) {
     var text by remember { mutableStateOf("") }
+    var touchpadMode by remember { mutableStateOf(false) }
+    var dragX by remember { mutableStateOf(0f) }
+    var dragY by remember { mutableStateOf(0f) }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize()
+            .background(Color(0xFF080A0B))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { state.key(Keys.WAKEUP) }) { Text("Turn on") }
-            OutlinedButton(onClick = { state.key(Keys.SLEEP) }) { Text("Sleep") }
-            OutlinedButton(onClick = { state.key(Keys.POWER) }) { Text("Power ⏻") }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("REMOTE", style = MaterialTheme.typography.labelSmall, color = Color(0xFFD7FF00))
+                Text("Your TV, in hand.", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+            FilledTonalButton(onClick = { state.key(Keys.WAKEUP) }) { Text("Wake") }
+            FilledTonalIconButton(onClick = { state.key(Keys.SLEEP) }) {
+                Icon(Icons.Filled.PowerSettingsNew, "Sleep TV")
+            }
         }
-        Spacer(Modifier.height(20.dp))
-
-        // D-pad
-        RemoteKey(Icons.Filled.KeyboardArrowUp, "Up", big = true) { state.key(Keys.UP) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RemoteKey(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Left", big = true) { state.key(Keys.LEFT) }
-            FilledIconButton(
-                onClick = { state.key(Keys.CENTER) },
-                modifier = Modifier.padding(12.dp).size(88.dp),
-                shape = CircleShape,
-            ) { Text("OK", style = MaterialTheme.typography.titleLarge) }
-            RemoteKey(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Right", big = true) { state.key(Keys.RIGHT) }
-        }
-        RemoteKey(Icons.Filled.KeyboardArrowDown, "Down", big = true) { state.key(Keys.DOWN) }
 
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            FilterChip(
+                selected = !touchpadMode,
+                onClick = { touchpadMode = false },
+                label = { Text("D-pad") },
+            )
+            Spacer(Modifier.width(8.dp))
+            FilterChip(
+                selected = touchpadMode,
+                onClick = { touchpadMode = true },
+                label = { Text("Touchpad") },
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        if (!touchpadMode) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(Color(0xFF141719))
+                    .border(1.dp, Color(0xFF292F32), RoundedCornerShape(32.dp))
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                RemoteKey(Icons.Filled.KeyboardArrowUp, "Up", big = true) { state.key(Keys.UP) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RemoteKey(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Left", big = true) { state.key(Keys.LEFT) }
+                    FilledIconButton(
+                        onClick = { state.key(Keys.CENTER) },
+                        modifier = Modifier.padding(8.dp).size(76.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color(0xFFD7FF00),
+                            contentColor = Color(0xFF101310),
+                        ),
+                    ) {
+                        Text("OK", style = MaterialTheme.typography.titleLarge)
+                    }
+                    RemoteKey(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Right", big = true) { state.key(Keys.RIGHT) }
+                }
+                RemoteKey(Icons.Filled.KeyboardArrowDown, "Down", big = true) { state.key(Keys.DOWN) }
+            }
+        } else {
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(Color(0xFF141719))
+                    .border(1.dp, Color(0xFF394044), RoundedCornerShape(32.dp))
+                    .pointerInput(state.selected) {
+                        detectDragGestures(
+                            onDragStart = { dragX = 0f; dragY = 0f },
+                            onDragEnd = { dragX = 0f; dragY = 0f },
+                        ) { change, amount ->
+                            change.consume()
+                            dragX += amount.x
+                            dragY += amount.y
+                            if (kotlin.math.abs(dragX) >= 46f && kotlin.math.abs(dragX) >= kotlin.math.abs(dragY)) {
+                                state.key(if (dragX > 0f) Keys.RIGHT else Keys.LEFT)
+                                dragX = 0f
+                            } else if (kotlin.math.abs(dragY) >= 46f) {
+                                state.key(if (dragY > 0f) Keys.DOWN else Keys.UP)
+                                dragY = 0f
+                            }
+                        }
+                    }
+                    .pointerInput(state.selected) {
+                        detectTapGestures(
+                            onTap = { state.key(Keys.CENTER) },
+                            onLongPress = { state.key(Keys.MENU) },
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Filled.Gamepad,
+                        contentDescription = null,
+                        tint = Color(0xFFD7FF00),
+                        modifier = Modifier.size(32.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("SWIPE TO NAVIGATE", color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Text("Tap to select · Hold for menu", color = Color(0xFF9AA3A6), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             RemoteKey(Icons.AutoMirrored.Filled.ArrowBack, "Back") { state.key(Keys.BACK) }
             RemoteKey(Icons.Filled.Home, "Home") { state.key(Keys.HOME) }
             RemoteKey(Icons.Filled.Menu, "Menu") { state.key(Keys.MENU) }
             RemoteKey(Icons.Filled.Settings, "Settings") { state.key(Keys.SETTINGS) }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             RemoteKey(Icons.Filled.FastRewind, "Rewind") { state.key(Keys.REWIND) }
             RemoteKey(Icons.Filled.PlayArrow, "Play/Pause") { state.key(Keys.PLAY_PAUSE) }
             RemoteKey(Icons.Filled.FastForward, "Fast forward") { state.key(Keys.FFWD) }
             RemoteKey(Icons.Filled.Search, "Search") { state.key(Keys.SEARCH) }
         }
+
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             RemoteKey(Icons.AutoMirrored.Filled.VolumeDown, "Volume down") { state.key(Keys.VOL_DOWN) }
             RemoteKey(Icons.AutoMirrored.Filled.VolumeOff, "Mute") { state.key(Keys.MUTE) }
             RemoteKey(Icons.AutoMirrored.Filled.VolumeUp, "Volume up") { state.key(Keys.VOL_UP) }
         }
 
-        SectionTitle("Type on the TV")
+        Spacer(Modifier.height(10.dp))
+        SectionTitle("TYPE ON YOUR TV")
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 text, { text = it },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
-                placeholder = { Text("Search text, passwords…") },
+                placeholder = { Text("Search or enter text") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = {
-                    if (text.isNotEmpty()) { state.queueShell("input text " + shQuote(text.replace(" ", "%s"))); text = "" }
+                    if (text.isNotEmpty()) {
+                        state.queueShell("input text " + shQuote(text.replace(" ", "%s")))
+                        text = ""
+                    }
                 }),
             )
-            FilledTonalIconButton(onClick = {
-                if (text.isNotEmpty()) { state.queueShell("input text " + shQuote(text.replace(" ", "%s"))); text = "" }
-            }) { Icon(Icons.AutoMirrored.Filled.Send, "Send text") }
+            Spacer(Modifier.width(8.dp))
+            FilledIconButton(
+                onClick = {
+                    if (text.isNotEmpty()) {
+                        state.queueShell("input text " + shQuote(text.replace(" ", "%s")))
+                        text = ""
+                    }
+                },
+            ) { Icon(Icons.AutoMirrored.Filled.Send, "Send text") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            OutlinedButton(onClick = { state.key(Keys.DEL) }) { Text("⌫ Delete") }
-            OutlinedButton(onClick = { state.key(Keys.ENTER) }) { Text("↵ Enter") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            OutlinedButton(onClick = { state.key(Keys.DEL) }) { Text("Delete") }
+            OutlinedButton(onClick = { state.key(Keys.ENTER) }) { Text("Enter") }
         }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Designed for fast, one-handed TV control.",
+            color = Color(0xFF707A7E),
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
 @Composable
 private fun RemoteKey(icon: ImageVector, label: String, big: Boolean = false, onClick: () -> Unit) {
-    val s = if (big) 64.dp else 52.dp
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buttonSize = if (big) 60.dp else 50.dp
     FilledTonalIconButton(
-        onClick = onClick,
-        modifier = Modifier.size(s),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(),
-    ) { Icon(icon, label, modifier = Modifier.size(if (big) 36.dp else 26.dp)) }
+        onClick = {
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        modifier = Modifier.size(buttonSize),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = Color(0xFF252B2E),
+            contentColor = Color(0xFFF3F5F4),
+        ),
+    ) {
+        Icon(icon, label, modifier = Modifier.size(if (big) 34.dp else 24.dp))
+    }
 }
 
 // ------------------------------------------------------------------ Apps
