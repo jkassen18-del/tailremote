@@ -5,11 +5,11 @@ The **APK Intelligence** workflow performs static analysis of Android APK, XAPK 
 ## Run it
 
 1. Open **Actions → APK Intelligence → Run workflow**.
-2. Supply a **direct HTTPS download URL** to the APK/XAPK/APKS file. Redirects are intentionally rejected; use the final direct download URL.
+2. Supply an **HTTPS download URL** to the APK/XAPK/APKS file. HTTPS redirects are followed only after each destination is checked for a public IP address.
 3. Start the workflow and open its run summary.
 4. Download the `apk-analysis-<run id>` artifact. It contains the package/hash metadata, JADX output and protocol-reference search results.
 
-The URL must resolve to public IP addresses, use HTTPS on the default port, and return the file directly. The input is limited to 500 MiB. The XAPK/APKS archive is limited to 10,000 entries and 1.5 GiB expanded size. The workflow does not accept authenticated URLs with embedded credentials.
+The URL must resolve to public IP addresses, use HTTPS on the default port, and return the file directly or redirect only to validated public HTTPS destinations. The input is limited to 500 MiB. The XAPK/APKS archive is limited to 10,000 entries and 1.5 GiB expanded size. The workflow does not accept authenticated URLs with embedded credentials.
 
 ## Included analysis
 
@@ -23,7 +23,7 @@ The URL must resolve to public IP addresses, use HTTPS on the default port, and 
 
 - The APK is never installed or executed.
 - Archive paths, traversal entries, symlinks, duplicate names, encrypted entries, suspicious compression ratios, excessive entry counts and oversized archives are rejected.
-- The downloader accepts HTTPS only, rejects non-public DNS results and does not follow redirects.
+- The downloader accepts HTTPS only, rejects non-public DNS results and validates every HTTPS redirect destination before following it.
 - The analysis job has read-only repository permissions and receives no repository secrets.
 - JADX is pinned to v1.5.7 and its release ZIP is checked against the published SHA-256 digest.
 - Raw APKs and downloaded tools are removed before artifact upload. Analysis artifacts expire after three days.
