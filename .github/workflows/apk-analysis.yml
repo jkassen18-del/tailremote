@@ -63,26 +63,25 @@ jobs:
             -d "$RUNNER_TEMP/apk-analysis/decompiled" \
             "$RUNNER_TEMP/apk-analysis/apks/base.apk"
 
-      - name: Extract protocol and discovery references
+      - name: Build sanitised class and method index
         if: always()
         run: |
-          if [ -d "$RUNNER_TEMP/apk-analysis/decompiled" ]; then
-            grep -RniE --include='*.java' --include='*.xml' \
-              'PairingClient|PairingRequest|PAIRINGREQUEST|androidtvremote|NsdManager|_tcp|_udp|SSDP|UPnP|WebSocket|ConnectSDK|DiscoveryManager|MediaRouter|CastService|FireTVService' \
-              "$RUNNER_TEMP/apk-analysis/decompiled" \
-              > "$RUNNER_TEMP/apk-analysis/protocol-hits.txt" || true
-          fi
+          python3 tools/apk-analysis/summarize_decompile.py \
+            --source-dir "$RUNNER_TEMP/apk-analysis/decompiled/sources" \
+            --output "$RUNNER_TEMP/apk-analysis/analysis-summary.json"
 
-      - name: Remove downloaded tools and raw APKs
+      - name: Remove downloaded tools, raw APKs and decompiled source
         if: always()
         run: |
-          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip"
+          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/apk-analysis/decompiled" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip"
 
-      - name: Upload private analysis report
+      - name: Upload sanitised analysis index
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: apk-analysis-${{ github.run_id }}
-          path: ${{ runner.temp }}/apk-analysis/
+          path: |
+            ${{ runner.temp }}/apk-analysis/metadata.json
+            ${{ runner.temp }}/apk-analysis/analysis-summary.json
           if-no-files-found: warn
           retention-days: 3
