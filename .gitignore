@@ -7,3 +7,10 @@ pc-hub/hub/config.json
 pc-hub/hub/.venv/
 pc-hub/hub/platform-tools/
 __pycache__/
+
+# Local Android signing material and private keys
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
