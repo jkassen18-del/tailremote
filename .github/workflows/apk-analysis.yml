@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       download_url:
-        description: Direct HTTPS download URL for an APK, XAPK or APKS file (redirects are rejected)
+        description: HTTPS download URL for an APK, XAPK or APKS file (HTTPS redirects are validated)
         required: true
         type: string
 
