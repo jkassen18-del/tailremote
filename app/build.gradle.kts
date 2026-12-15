@@ -45,7 +45,15 @@ android {
 
 dependencies {
     implementation("dev.mobile:dadb:2.0.0")
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx") {
+        version { strictly("1.15.0") }
+    }
+    implementation("androidx.core:core") {
+        version { strictly("1.15.0") }
+    }
+    implementation("androidx.mediarouter:mediarouter") {
+        version { strictly("1.8.1") }
+    }
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
@@ -54,6 +62,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("com.google.android.gms:play-services-cast-framework:23.0.0")
+    // Cast 23.0.0 pulls MediaRouter 1.9.0-beta01, which requires AGP 9.1 / compile SDK 37.
+    // Keep the current AGP 8.7.3 / compile SDK 35 toolchain on the compatible 22.3.1 line.
+    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     testImplementation("junit:junit:4.13.2")
 }
