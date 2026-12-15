@@ -1,0 +1,87 @@
+name: APK Intelligence
+
+on:
+  workflow_dispatch:
+    inputs:
+      download_url:
+        description: HTTPS download URL for an APK, XAPK or APKS file (HTTPS redirects are validated)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Static APK analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Test archive safety checks
+        run: python3 -m unittest discover -s tools/apk-analysis -p 'test_*.py' -v
+
+      - name: Prepare APK inputs safely
+        env:
+          DOWNLOAD_URL: ${{ inputs.download_url }}
+        run: |
+          python3 tools/apk-analysis/prepare_input.py \
+            --url "$DOWNLOAD_URL" \
+            --output-dir "$RUNNER_TEMP/apk-analysis"
+
+      - name: Download and verify JADX
+        run: |
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --max-redirs 5 \
+            --output "$RUNNER_TEMP/jadx.zip" \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+          echo '1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  '"$RUNNER_TEMP/jadx.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/jadx"
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          chmod +x "$RUNNER_TEMP/jadx/bin/jadx"
+
+      - name: Decompile base APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk-analysis/decompiled"
+          timeout 12m "$RUNNER_TEMP/jadx/bin/jadx" \
+            --deobf \
+            --threads-count 2 \
+            -d "$RUNNER_TEMP/apk-analysis/decompiled" \
+            "$RUNNER_TEMP/apk-analysis/apks/base.apk"
+
+      - name: Build sanitised class and method index
+        if: always()
+        run: |
+          python3 tools/apk-analysis/summarize_decompile.py \
+            --source-dir "$RUNNER_TEMP/apk-analysis/decompiled/sources" \
+            --output "$RUNNER_TEMP/apk-analysis/analysis-summary.json"
+
+      - name: Remove downloaded tools, raw APKs and decompiled source
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/apk-analysis/decompiled" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip"
+
+      - name: Upload sanitised analysis index
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: apk-analysis-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/apk-analysis/metadata.json
+            ${{ runner.temp }}/apk-analysis/analysis-summary.json
+          if-no-files-found: warn
+          retention-days: 3
