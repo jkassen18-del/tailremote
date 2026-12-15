@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ 'pc-hub/**', '**.md' ]
+    paths-ignore: [ 'pc-hub/**', '**.md', '.github/**' ]
   workflow_dispatch:
 
 permissions:
