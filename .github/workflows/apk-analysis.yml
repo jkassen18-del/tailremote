@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       download_url:
-        description: HTTPS download URL for an APK, XAPK or APKS file (HTTPS redirects are validated)
-        required: true
+        description: HTTPS download URL for an APK, XAPK or APKS file (defaults to the Cast TV APKPure XAPK)
+        required: false
+        default: 'https://d.apkpure.com/b/XAPK/com.casttv.castforchromecast.screencast?version=latest'
         type: string
 
 permissions:
@@ -37,7 +38,7 @@ jobs:
 
       - name: Prepare APK inputs safely
         env:
-          DOWNLOAD_URL: ${{ inputs.download_url }}
+          DOWNLOAD_URL: ${{ inputs.download_url || 'https://d.apkpure.com/b/XAPK/com.casttv.castforchromecast.screencast?version=latest' }}
         run: |
           python3 tools/apk-analysis/prepare_input.py \
             --url "$DOWNLOAD_URL" \
