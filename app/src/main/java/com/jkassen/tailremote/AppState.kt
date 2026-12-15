@@ -165,5 +165,5 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
 
 internal fun keyEventCommand(codes: List<Int>): String {
     require(codes.isNotEmpty()) { "At least one key code is required" }
-    return "input keyevent \${codes.joinToString(" ")}"
+    return "input keyevent ${codes.joinToString(" ")}"
 }
