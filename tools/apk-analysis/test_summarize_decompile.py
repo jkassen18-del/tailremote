@@ -32,6 +32,22 @@ class SanitisedSummaryTests(unittest.TestCase):
             self.assertNotIn("PRIVATE_PAIRING_TOKEN", serialised)
             self.assertIn("beginPairing", serialised)
 
+    def test_indexes_amazon_whisperlink_transport_classes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_dir = Path(directory)
+            whisper = source_dir / "com" / "amazon" / "whisperlink" / "internal" / "DiscoveryManager.java"
+            whisper.parent.mkdir(parents=True)
+            whisper.write_text(
+                "public class DiscoveryManager {\n"
+                "  public void startSearch() { }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            result = summarize(source_dir)
+            self.assertEqual(result["relevant_files_indexed"], 1)
+            self.assertEqual(result["files"][0]["classes"], ["DiscoveryManager"])
+            self.assertIn("startSearch", str(result))
+
     def test_empty_source_directory_returns_empty_index(self):
         with tempfile.TemporaryDirectory() as directory:
             result = summarize(Path(directory))

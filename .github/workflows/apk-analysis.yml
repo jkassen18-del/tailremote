@@ -56,25 +56,53 @@ jobs:
           chmod +x "$RUNNER_TEMP/jadx/bin/jadx"
 
       - name: Decompile base APK
+        id: decompile
         run: |
           mkdir -p "$RUNNER_TEMP/apk-analysis/decompiled"
+          set +e
           timeout 12m "$RUNNER_TEMP/jadx/bin/jadx" \
             --deobf \
+            --show-bad-code \
             --threads-count 2 \
             -d "$RUNNER_TEMP/apk-analysis/decompiled" \
-            "$RUNNER_TEMP/apk-analysis/apks/base.apk"
+            "$RUNNER_TEMP/apk-analysis/apks/base.apk" \
+            > "$RUNNER_TEMP/jadx.log" 2>&1
+          jadx_status=$?
+          set -e
+          tail -n 100 "$RUNNER_TEMP/jadx.log"
+          if [ "$jadx_status" -eq 0 ]; then
+            echo "JADX completed without decompilation errors."
+          elif [ "$jadx_status" -eq 3 ] && [ -d "$RUNNER_TEMP/apk-analysis/decompiled/sources" ]; then
+            echo "::warning::JADX reported recoverable class-level errors (exit 3); indexing its partial output."
+            echo "partial=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::JADX failed with exit code $jadx_status."
+            exit "$jadx_status"
+          fi
+          if ! find "$RUNNER_TEMP/apk-analysis/decompiled/sources" -type f -name '*.java' -print -quit | grep -q .; then
+            echo "::error::JADX produced no Java source files to inspect."
+            exit 1
+          fi
 
-      - name: Build sanitised class and method index
-        if: always()
+      - name: Build and validate sanitised class and method index
+        if: success()
         run: |
           python3 tools/apk-analysis/summarize_decompile.py \
             --source-dir "$RUNNER_TEMP/apk-analysis/decompiled/sources" \
             --output "$RUNNER_TEMP/apk-analysis/analysis-summary.json"
+          python3 - "$RUNNER_TEMP/apk-analysis/analysis-summary.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report["java_files_scanned"] < 1 or report["relevant_files_indexed"] < 1:
+              raise SystemExit("No relevant Java symbols were indexed; refusing to publish an empty analysis.")
+          print(f"Indexed {report['java_files_scanned']} Java files and {report['relevant_files_indexed']} relevant source files.")
+          PY
 
       - name: Remove downloaded tools, raw APKs and decompiled source
         if: always()
         run: |
-          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/apk-analysis/decompiled" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip"
+          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/apk-analysis/decompiled" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip" "$RUNNER_TEMP/jadx.log"
 
       - name: Upload sanitised analysis index
         if: always()
