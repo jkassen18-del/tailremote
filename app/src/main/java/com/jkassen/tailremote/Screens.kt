@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -161,7 +162,7 @@ fun RemoteScreen(state: AppState) {
         Spacer(Modifier.height(14.dp))
 
         Column(
-            Modifier.fillMaxWidth()
+            Modifier.fillMaxWidth().widthIn(max = 340.dp)
                 .clip(RoundedCornerShape(38.dp))
                 .background(shell)
                 .border(1.dp, edge, RoundedCornerShape(38.dp))
@@ -175,7 +176,7 @@ fun RemoteScreen(state: AppState) {
             ) {
                 RemoteKey(Icons.Filled.Search, "Search") { state.key(Keys.SEARCH) }
                 Text("TV CONTROL", color = muted, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
-                RemoteKey(Icons.Filled.PowerSettingsNew, "Power / sleep") { state.key(Keys.SLEEP) }
+                RemoteKey(Icons.Filled.PowerSettingsNew, "Power") { state.key(Keys.POWER) }
             }
 
             Spacer(Modifier.height(18.dp))
