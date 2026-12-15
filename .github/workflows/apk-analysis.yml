@@ -1,0 +1,89 @@
+name: APK Intelligence
+
+on:
+  workflow_dispatch:
+    inputs:
+      download_url:
+        description: Direct HTTPS download URL for an APK, XAPK or APKS file (redirects are rejected)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Static APK analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Test archive safety checks
+        run: python3 -m unittest discover -s tools/apk-analysis -p 'test_*.py' -v
+
+      - name: Prepare APK inputs safely
+        env:
+          DOWNLOAD_URL: ${{ inputs.download_url }}
+        run: |
+          echo "::add-mask::$DOWNLOAD_URL"
+          python3 tools/apk-analysis/prepare_input.py \
+            --url "$DOWNLOAD_URL" \
+            --output-dir "$RUNNER_TEMP/apk-analysis"
+
+      - name: Download and verify JADX
+        run: |
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --max-redirs 5 \
+            --output "$RUNNER_TEMP/jadx.zip" \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip
+          echo '1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  '"$RUNNER_TEMP/jadx.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/jadx"
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          chmod +x "$RUNNER_TEMP/jadx/bin/jadx"
+
+      - name: Decompile base APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk-analysis/decompiled"
+          timeout 12m "$RUNNER_TEMP/jadx/bin/jadx" \
+            --deobf \
+            --threads-count 2 \
+            -d "$RUNNER_TEMP/apk-analysis/decompiled" \
+            "$RUNNER_TEMP/apk-analysis/apks/base.apk"
+
+      - name: Extract protocol and discovery references
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/apk-analysis/decompiled" ]; then
+            grep -RniE --include='*.java' --include='*.xml' \
+              'PairingClient|PairingRequest|PAIRINGREQUEST|androidtvremote|NsdManager|_tcp|_udp|SSDP|UPnP|WebSocket|ConnectSDK|DiscoveryManager|MediaRouter|CastService|FireTVService' \
+              "$RUNNER_TEMP/apk-analysis/decompiled" \
+              > "$RUNNER_TEMP/apk-analysis/protocol-hits.txt" || true
+          fi
+
+      - name: Remove downloaded tools and raw APKs
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/apk-analysis/apks" "$RUNNER_TEMP/jadx" "$RUNNER_TEMP/jadx.zip"
+
+      - name: Upload private analysis report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: apk-analysis-${{ github.run_id }}
+          path: ${{ runner.temp }}/apk-analysis/
+          if-no-files-found: warn
+          retention-days: 3
