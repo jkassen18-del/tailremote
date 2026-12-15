@@ -32,7 +32,8 @@ def summarize(source_dir: Path) -> dict:
                 signature = re.sub(r"\s+", " ", line.strip())
                 if len(signature) <= 240:
                     methods.append(signature)
-        symbols.update(SYMBOL.findall(text))
+        without_literals = re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+        symbols.update(SYMBOL.findall(without_literals))
         records.append({
             "file": path.relative_to(source_dir).as_posix(),
             "classes": classes,
