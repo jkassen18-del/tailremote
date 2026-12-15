@@ -24,10 +24,10 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '17'
@@ -39,7 +39,6 @@ jobs:
         env:
           DOWNLOAD_URL: ${{ inputs.download_url }}
         run: |
-          echo "::add-mask::$DOWNLOAD_URL"
           python3 tools/apk-analysis/prepare_input.py \
             --url "$DOWNLOAD_URL" \
             --output-dir "$RUNNER_TEMP/apk-analysis"
@@ -81,7 +80,7 @@ jobs:
 
       - name: Upload private analysis report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: apk-analysis-${{ github.run_id }}
           path: ${{ runner.temp }}/apk-analysis/
