@@ -61,7 +61,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // Cast 23.0.0 pulls MediaRouter 1.9.0-beta01, which requires AGP 9.1 / compile SDK 37.
     // Keep the current AGP 8.7.3 / compile SDK 35 toolchain on the compatible 22.3.1 line.
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
