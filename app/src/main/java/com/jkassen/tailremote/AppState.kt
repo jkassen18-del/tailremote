@@ -42,7 +42,7 @@ class AppState(val ctx: Context, val scope: CoroutineScope) {
         scope.launch {
             while (true) {
                 val immediateKey = keyQueue.tryReceive().getOrNull()
-                val next = immediateKey?.let { RemoteCommand.Key(it) } ?: kotlinx.coroutines.selects.select {
+                val next = immediateKey?.let { RemoteCommand.Key(it) } ?: kotlinx.coroutines.selects.select<RemoteCommand> {
                     keyQueue.onReceive { RemoteCommand.Key(it) }
                     shellQueue.onReceive { RemoteCommand.Shell(it) }
                 }
