@@ -1,18 +1,48 @@
 # TailRemote
 
-Android app that controls your Fire Stick / Android TV sticks over Tailscale using ADB (no PC needed for the TV), plus your Windows PC through the small hub in `pc-hub/`.
+A premium Android remote for Fire TV / Android TV devices over ADB TCP (often routed through Tailscale), plus a Windows PC hub.
 
-- Remote: power on/sleep, D-pad, back/home/menu, media, volume, type text
-- Apps: list, open, stop, clear data, uninstall
-- Install: APK from the phone or a download link; send any file to the stick's Download folder
-- Shell: run any adb shell command
-- Screen: screenshot / live view, tap the picture to tap on the TV
-- PC: trackpad, keyboard, live screen (tap to click), media/volume, lock/sleep/restart/shutdown, PowerShell commands, PC files. Needs the hub: run `pc-hub/install.ps1` on the PC, then enter the address + token it prints in the PC tab. The same hub works from an iPhone in Safari (see `pc-hub/README.md`).
+## Features
 
-## Stick setup (once)
-1. Settings → Developer options → turn on ADB / USB debugging (and Network debugging if listed).
-2. Tailscale running on the stick and the phone.
-3. In TailRemote add the stick's Tailscale IP (100.x.y.z), port 5555.
-4. Accept "Allow debugging?" on the TV the first time (tick Always allow).
+- **Remote:** tactile D-pad, touchpad navigation, back/home/menu, media, volume, power and text input.
+- **Cast:** send compatible HTTP(S) media streams to Chromecast and Android TV devices with Google Cast built in.
+- **Apps:** list, open, stop, clear data and uninstall TV apps.
+- **Install:** install an APK from the phone or a download URL; send files to the TV's Download folder.
+- **Shell:** run ADB shell commands.
+- **Screen:** capture or view the TV screen and tap the image to send a tap.
+- **PC:** trackpad, keyboard, live screen, media/volume, power controls, PowerShell and file transfer through `pc-hub/`.
 
-Built by GitHub Actions (`.github/workflows/build.yml`) — grab the APK from the run's artifacts.
+## Casting compatibility
+
+The Cast tab uses Google's Cast sender framework and the default media receiver. The receiver fetches the supplied HTTP(S) media URL directly, so the TV must be able to reach it. This supports Chromecast and Android TV devices with Google Cast built in. It is not universal screen mirroring and does not make Fire TV devices Cast-compatible unless they have a compatible receiver installed.
+
+## TV setup
+
+1. On the TV stick, enable ADB / Network debugging in Developer options.
+2. Run Tailscale on the TV and phone if connecting over your tailnet.
+3. In TailRemote, add the TV's Tailscale IP or MagicDNS name and ADB port (usually 5555).
+4. Accept the first "Allow debugging?" prompt on the TV and enable "Always allow".
+
+## Windows PC hub
+
+See [pc-hub/README.md](pc-hub/README.md). Run `pc-hub/install.ps1` on the PC, then enter the hub URL and token in the PC tab.
+
+## Build and validation
+
+Requirements: Java 17, Android SDK 35 and Gradle 8.11.1.
+
+```bash
+gradle :app:assembleDebug
+gradle :app:testDebugUnitTest
+gradle :app:lintDebug
+```
+
+GitHub Actions runs build, unit tests and Android lint for pull requests and pushes to `main`. Release publication remains in [build.yml](.github/workflows/build.yml).
+
+## Repository workflow
+
+Read [AGENTS.md](AGENTS.md), [PROJECT.md](PROJECT.md), [SKILLS.md](SKILLS.md) and [CLAUDE.md](CLAUDE.md) before contributing. Work on a feature branch, use pull requests, and obtain independent review.
+
+## Security note
+
+The existing Android signing keystore and release signing configuration require a controlled migration to GitHub Actions secrets. Do not rotate or remove the signing key until installed-app upgrade continuity has been verified.

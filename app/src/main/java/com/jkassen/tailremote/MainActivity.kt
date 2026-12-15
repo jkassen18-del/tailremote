@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -72,10 +73,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFFFF9900),
-                    secondary = Color(0xFF4FC3F7),
-                    background = Color(0xFF101114),
-                    surface = Color(0xFF16181D),
+                    primary = Color(0xFFD7FF00),
+                    onPrimary = Color(0xFF11140A),
+                    secondary = Color(0xFFA8C900),
+                    background = Color(0xFF080A0B),
+                    onBackground = Color(0xFFF5F6F4),
+                    surface = Color(0xFF141719),
+                    onSurface = Color(0xFFF5F6F4),
+                    surfaceVariant = Color(0xFF252B2E),
                 )
             ) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
@@ -91,6 +96,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Shell("Shell", Icons.Filled.Terminal),
     Screen("Screen", Icons.Filled.CameraAlt),
     Pc("PC", Icons.Filled.Computer),
+    Cast("Cast", Icons.Filled.Cast),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,6 +162,7 @@ private fun App() {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { tab = Tab.Cast }) { Icon(Icons.Filled.Cast, "Cast media") }
                     IconButton(onClick = { state.connect() }) { Icon(Icons.Filled.Refresh, "Reconnect") }
                     IconButton(onClick = { state.key(Keys.WAKEUP); state.toast("Wake sent") }) {
                         Icon(Icons.Filled.PowerSettingsNew, "Turn on", tint = MaterialTheme.colorScheme.primary)
@@ -165,7 +172,7 @@ private fun App() {
         },
         bottomBar = {
             NavigationBar {
-                Tab.entries.forEach { t ->
+                Tab.entries.filter { it != Tab.Cast }.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
@@ -184,6 +191,7 @@ private fun App() {
                 Tab.Shell -> ShellScreen(state)
                 Tab.Screen -> ScreenScreen(state)
                 Tab.Pc -> PcScreen()
+                Tab.Cast -> CastScreen(onBack = { tab = Tab.Remote })
             }
         }
     }
